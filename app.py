@@ -99,7 +99,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # ── Data generation ────────────────────────────────────────────────────────────
-from utils.data_generator import generate_sample_zones
+from utils.data_generator import generate_sample_zones, get_states
 from utils.vulnerability_engine import compute_vulnerability_score
 from utils.map_builder import build_folium_map
 from utils.report_generator import generate_report_html
@@ -107,8 +107,10 @@ from utils.scenario_engine import run_scenario
 import streamlit.components.v1 as components
 
 # ── Session state ──────────────────────────────────────────────────────────────
+if "selected_state" not in st.session_state:
+    st.session_state.selected_state = "All India"
 if "zones" not in st.session_state:
-    st.session_state.zones = generate_sample_zones()
+    st.session_state.zones = generate_sample_zones(st.session_state.selected_state)
 if "selected_zone" not in st.session_state:
     st.session_state.selected_zone = None
 if "disaster_type" not in st.session_state:
@@ -137,8 +139,17 @@ with st.sidebar:
     st.markdown('</div>', unsafe_allow_html=True)
 
     st.markdown('<div class="sidebar-section">', unsafe_allow_html=True)
-    st.markdown("**📍 Region**")
-    region = st.selectbox("", ["Sample Region (Demo)", "Upload Custom Data"], label_visibility="collapsed")
+    st.markdown("**📍 Select State / UT**")
+    all_states = get_states()
+    selected_state = st.selectbox(
+        "", all_states,
+        index=all_states.index(st.session_state.selected_state),
+        label_visibility="collapsed"
+    )
+    if selected_state != st.session_state.selected_state:
+        st.session_state.selected_state = selected_state
+        st.session_state.zones = generate_sample_zones(selected_state)
+        st.rerun()
     st.markdown('</div>', unsafe_allow_html=True)
 
     st.markdown("---")
@@ -181,7 +192,10 @@ with st.sidebar:
 
     st.markdown("---")
     if st.button("🔄 Regenerate Sample Data", use_container_width=True):
-        st.session_state.zones = generate_sample_zones(seed=np.random.randint(0, 999))
+        st.session_state.zones = generate_sample_zones(
+            state=st.session_state.selected_state,
+            seed=np.random.randint(0, 999)
+        )
         st.rerun()
 
 # ── Compute scores with current weights ───────────────────────────────────────
